@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patrimonio">
+<meta name="theme-color" content="#1d4f43">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Patrimonio y gastos</title>
+<style>
+  :root {
+    --bg: #eef2ef; --surface: #f9fbfa; --ink: #16231f; --muted: #64736d; --line: #d5ddd9;
+    --up: #1f7a52; --down: #b3402f; --warn: #b7791f; --accent: #1d4f43; --on-accent: #f4f8f6; --track: #d9e2de;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1815; --surface: #17231f; --ink: #e7efeb; --muted: #8da098; --line: #263833;
+      --up: #5cc896; --down: #e8806f; --warn: #e0b254; --accent: #8fd1b6; --on-accent: #0f1815; --track: #263833;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif;
+    padding: max(20px, env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  h2 { font: 600 17px/1.2 -apple-system, system-ui, sans-serif; margin-bottom: 4px; }
+  .hint { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .group { background: var(--surface); border-radius: 16px; padding: 4px 16px; margin-bottom: 24px; border: 1px solid var(--line); }
+  .empty { padding: 18px 0; color: var(--muted); font-size: 15px; }
+  .name { font-weight: 600; }
+  .sub { font-size: 13.5px; color: var(--muted); }
+  button { font-family: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Patrimonio */
+  .phead { padding: 8px 0 20px; }
+  .phead h1 { font: 500 15px/1 -apple-system, system-ui, sans-serif; color: var(--muted); margin-bottom: 10px; }
+  .total { font: 600 46px/1.05 "Iowan Old Style", Georgia, serif; letter-spacing: -0.02em; }
+  .delta { margin-top: 8px; font-size: 15px; color: var(--muted); }
+  .delta b { font-weight: 600; }
+  .mix { display: flex; height: 22px; border-radius: 11px; overflow: hidden; gap: 2px; margin: 4px 0 26px; background: var(--track); }
+  .mix span { display: block; height: 100%; min-width: 4px; transition: flex-grow .35s ease; }
+  .arow { display: grid; grid-template-columns: 12px 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 14px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .arow:last-child { border-bottom: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 4px; }
+  .val { text-align: right; font-weight: 600; }
+  .pct { font-size: 13.5px; text-align: right; }
+
+  /* Gastos */
+  .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .month h1 { font: 600 17px/1 -apple-system, system-ui, sans-serif; text-transform: capitalize; }
+  .nav { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; }
+  .nav:disabled { opacity: .35; cursor: default; }
+  .left-label { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+  .left { font: 600 50px/1.05 "Iowan Old Style", Georgia, serif; letter-spacing: -0.02em; }
+  .left.over { color: var(--down); }
+  .bar { height: 14px; background: var(--track); border-radius: 7px; overflow: hidden; margin: 18px 0 10px; }
+  .bar span { display: block; height: 100%; border-radius: 7px; background: var(--accent); transition: width .35s ease; }
+  .bar span.warn { background: var(--warn); } .bar span.over { background: var(--down); }
+  .meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); gap: 12px; }
+  .link { background: none; border: 0; color: var(--accent); font: 600 14px -apple-system, system-ui, sans-serif; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .pace { margin: 18px 0 26px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
+  .pace b { font-weight: 600; }
+  .cat { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .cat:last-child { border-bottom: 0; }
+  .cat .top { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .cat .sw { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+  .cat .track { grid-column: 1 / -1; height: 6px; background: var(--track); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .cat .track span { display: block; height: 100%; border-radius: 3px; }
+  .cat.on { background: var(--bg); margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 10px; }
+  .amt { font-weight: 600; text-align: right; }
+  .listhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .listhead h2 { margin: 0; }
+  .erow { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .erow:last-child { border-bottom: 0; }
+  .tag { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 500; }
+  .tag.auto { color: var(--accent); border-color: var(--accent); }
+
+  .btn { padding: 14px; border-radius: 14px; border: 0; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--on-accent); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+  .btn.sec { background: var(--bg); color: var(--ink); }
+  .btn.danger { background: transparent; color: var(--down); border: 1.5px solid var(--down); }
+  .stack { display: grid; gap: 10px; margin-bottom: 24px; }
+  .foot { margin: 10px 0 24px; font-size: 13px; color: var(--muted); text-align: center; }
+
+  /* Barra inferior */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  .tabs button { flex: 1; padding: 14px 8px 12px; background: none; border: 0; color: var(--muted); font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .tabs button[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+
+  .toast { position: fixed; left: 20px; right: 20px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 15px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+  .toast.show { opacity: 1; transform: none; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; justify-content: center; overflow-y: auto; z-index: 10; }
+  .scrim.open { display: flex; }
+  .sheet { background: var(--surface); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 20px max(24px, env(safe-area-inset-bottom)); animation: up .22s ease; }
+  @keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .bar span, .toast, .mix span { transition: none; } }
+  .sheet h3 { font: 600 20px/1.2 "Iowan Old Style", Georgia, serif; margin-bottom: 8px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+  input, select, textarea { width: 100%; padding: 12px 14px; font: 17px -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+  textarea { min-height: 140px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+  input[readonly] { opacity: .6; }
+  .help { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .actions .btn { flex: 1; }
+  #delBtn { width: 100%; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<main id="view-pat">
+  <div class="phead">
+    <h1>Patrimonio total</h1>
+    <div class="total num" id="total"></div>
+    <div class="delta num" id="delta"></div>
+  </div>
+  <div class="mix" id="mix" aria-hidden="true"></div>
+
+  <div id="firstHint" class="pace" hidden>Toca cada elemento de la lista para introducir tus cantidades y tu precio medio de compra.</div>
+
+  <h2>Con precio de mercado</h2>
+  <p class="hint">Bitcoin se actualiza solo. Los fondos usan el último precio que anotes.</p>
+  <div class="group" id="market"></div>
+
+  <h2>Saldos manuales</h2>
+  <p class="hint">Toca uno para actualizar su saldo.</p>
+  <div class="group" id="manual"></div>
+
+  <div class="stack">
+    <button class="btn ghost" id="refreshBtc">Actualizar precio de Bitcoin</button>
+    <button class="btn sec" id="backup">Copia de seguridad</button>
+  </div>
+  <p class="foot" id="priceInfo"></p>
+</main>
+
+<main id="view-gas" hidden>
+  <div class="month">
+    <button class="nav" id="prev" aria-label="Mes anterior">‹</button>
+    <h1 id="monthName"></h1>
+    <button class="nav" id="next" aria-label="Mes siguiente">›</button>
+  </div>
+  <div class="left-label" id="leftLabel"></div>
+  <div class="left num" id="left"></div>
+  <div class="bar" aria-hidden="true"><span id="fill"></span></div>
+  <div class="meta">
+    <span class="num" id="spentOf"></span>
+    <button class="link" id="editBudget">Cambiar presupuesto</button>
+  </div>
+  <div class="pace" id="pace"></div>
+
+  <h2>Por categoría</h2>
+  <div class="group" id="cats"></div>
+
+  <div class="listhead"><h2 id="listTitle">Movimientos del mes</h2><button class="link" id="clearFilter" hidden>Ver todos</button></div>
+  <div class="group" id="list"></div>
+
+  <div class="stack"><button class="btn main" id="add">Añadir gasto</button></div>
+</main>
+
+<nav class="tabs" aria-label="Secciones">
+  <button id="tab-pat" aria-current="page">Patrimonio</button>
+  <button id="tab-gas">Gastos</button>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <h3 id="sheetTitle"></h3>
+    <div id="fields"></div>
+    <div class="actions">
+      <button class="btn sec" id="cancel">Cerrar</button>
+      <button class="btn main" id="save">Guardar</button>
+    </div>
+    <button class="btn danger" id="delBtn" hidden>Eliminar</button>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+  const eur0 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const pctf = new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const numf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 8 });
+  const monthFmt = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+  const monthShort = new Intl.DateTimeFormat('es-ES', { month: 'long' });
+  const dateFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const dayFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const parse = s => {
+    s = String(s).trim().replace(/[\s€]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(s);
+    return isFinite(n) ? n : NaN;
+  };
+  const toInput = n => String(n).replace('.', ',');
+
+  /* ---------- Estado y guardado ---------- */
+  const KEY = 'patrimonio-v1';
+  const defaults = () => ({
+    uid: 100, budget: 800, expenses: [], recurring: [], priceDate: {},
+    assets: [
+      { id: 'btc', kind: 'market', name: 'Bitcoin', unit: 'BTC', qty: 0, cost: 0, price: 0, color: '#c98a1b', auto: true },
+      { id: 'world', kind: 'market', name: 'Fidelity MSCI World', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#2f6f5e' },
+      { id: 'em', kind: 'market', name: 'Vanguard Emerging Markets', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#5b8fb9' },
+      { id: 'rep', kind: 'manual', name: 'Republic', balance: 0, color: '#7a5c9e' },
+      { id: 'b1', kind: 'manual', name: 'Banco 1', balance: 0, color: '#6b8a7f' },
+      { id: 'b2', kind: 'manual', name: 'Banco 2', balance: 0, color: '#93a69d' },
+      { id: 'cash', kind: 'manual', name: 'Efectivo', balance: 0, color: '#b5ad8f' },
+    ],
+  });
+  function load() {
+    try { const r = localStorage.getItem(KEY); if (r) return { ...defaults(), ...JSON.parse(r) }; } catch (e) {}
+    return defaults();
+  }
+  let state = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  /* ---------- Avisos y hoja ---------- */
+  let toastTimer;
+  function toast(msg) {
+    $('toast').textContent = msg; $('toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+  }
+  let onSave = null, onDelete = null;
+  function openSheet(title, html, saveFn, deleteFn, deleteLabel, saveLabel) {
+    $('sheetTitle').textContent = title;
+    $('fields').innerHTML = html;
+    onSave = saveFn; onDelete = deleteFn || null;
+    $('save').hidden = !saveFn; $('save').textContent = saveLabel || 'Guardar';
+    $('delBtn').hidden = !deleteFn; $('delBtn').textContent = deleteLabel || 'Eliminar';
+    $('scrim').classList.add('open');
+    const first = $('fields').querySelector('input, textarea, select'); if (first) first.focus();
+  }
+  const closeSheet = () => { $('scrim').classList.remove('open'); onSave = null; onDelete = null; $('fields').oninput = null; };
+  $('cancel').onclick = closeSheet;
+  $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  $('save').onclick = () => { if (onSave && onSave() !== false) { closeSheet(); } };
+  $('delBtn').onclick = () => { const fn = onDelete; if (fn) { closeSheet(); fn(); } };
+  const field = (id, label, val, extra) => `<label for="${id}">${label}</label><input id="${id}" inputmode="decimal" value="${esc(val)}" ${extra || ''}>`;
+
+  /* ---------- Pestañas ---------- */
+  function showTab(t) {
+    $('view-pat').hidden = t !== 'pat'; $('view-gas').hidden = t !== 'gas';
+    if (t === 'pat') $('tab-pat').setAttribute('aria-current', 'page'); else $('tab-pat').removeAttribute('aria-current');
+    if (t === 'gas') $('tab-gas').setAttribute('aria-current', 'page'); else $('tab-gas').removeAttribute('aria-current');
+    window.scrollTo(0, 0);
+  }
+  $('tab-pat').onclick = () => showTab('pat');
+  $('tab-gas').onclick = () => showTab('gas');
+
+  /* ---------- Patrimonio ---------- */
+  const value = a => a.kind === 'market' ? a.qty * a.price : a.balance;
+
+  function renderPat() {
+    const A = state.assets;
+    const total = A.reduce((s, a) => s + value(a), 0);
+    $('total').textContent = eur.format(total);
+
+    const inv = A.filter(a => a.kind === 'market' && a.qty > 0 && a.cost > 0 && a.price > 0);
+    const cost = inv.reduce((s, a) => s + a.qty * a.cost, 0);
+    const val = inv.reduce((s, a) => s + a.qty * a.price, 0);
+    $('delta').innerHTML = cost > 0
+      ? `Inversiones: <b class="${val >= cost ? 'up' : 'down'}">${val >= cost ? '+' : ''}${eur0.format(val - cost)} (${pctf.format((val - cost) / cost)})</b> sobre tu precio medio`
+      : 'Introduce tus datos para ver tu patrimonio';
+
+    $('mix').innerHTML = A.map(a => `<span style="flex-grow:${Math.max(value(a), 0)};background:${a.color}"></span>`).join('');
+    $('firstHint').hidden = total > 0;
+
+    const row = a => {
+      let sub, right = '';
+      if (a.kind === 'market') {
+        if (a.price > 0) {
+          sub = `${numf.format(a.qty)} ${a.unit} · ${eur.format(a.price)}`;
+          if (a.cost > 0 && a.qty > 0) { const g = (a.price - a.cost) / a.cost; right = `<div class="pct num ${g >= 0 ? 'up' : 'down'}">${pctf.format(g)}</div>`; }
+        } else sub = a.auto ? 'Pendiente de actualizar el precio' : 'Falta anotar el precio';
+      } else sub = total > 0 ? `${Math.round(value(a) / total * 100)}% del total` : 'Sin saldo';
+      return `<button class="arow" data-id="${a.id}">
+        <span class="dot" style="background:${a.color}"></span>
+        <span><div class="name">${esc(a.name)}</div><div class="sub num">${sub}</div></span>
+        <span><div class="val num">${eur.format(value(a))}</div>${right}</span></button>`;
+    };
+    $('market').innerHTML = A.filter(a => a.kind === 'market').map(row).join('');
+    $('manual').innerHTML = A.filter(a => a.kind === 'manual').map(row).join('');
+
+    const pd = state.priceDate || {};
+    const parts = [];
+    if (pd.btc) parts.push(`Bitcoin: ${dateFmt.format(new Date(pd.btc))}`);
+    ['world', 'em'].forEach(id => { if (pd[id]) parts.push(`${state.assets.find(a => a.id === id).name.split(' ')[0]}: ${dayFmt.format(new Date(pd[id]))}`); });
+    $('priceInfo').textContent = parts.length ? 'Precios actualizados — ' + parts.join(' · ') : '';
+  }
+
+  document.addEventListener('click', e => {
+    const r = e.target.closest('.arow'); if (!r) return;
+    const a = state.assets.find(x => x.id === r.dataset.id);
+    if (a.kind === 'market') {
+      openSheet(a.name,
+        field('f-qty', `Cantidad (${a.unit})`, toInput(a.qty)) +
+        field('f-cost', 'Precio medio de compra (€)', toInput(a.cost)) +
+        field('f-price', a.auto ? 'Precio actual (€) · se actualiza solo' : 'Precio actual (€) · último valor liquidativo', toInput(a.price), a.auto ? 'readonly' : '') +
+        (a.auto ? '' : '<p class="help">Cada vez que quieras ponerlo al día, copia el valor liquidativo desde tu broker o la web del fondo.</p>'),
+        () => {
+          const q = parse($('f-qty').value), c = parse($('f-cost').value), p = parse($('f-price').value);
+          if (![q, c, p].every(n => isFinite(n) && n >= 0)) { toast('Revisa los números.'); return false; }
+          a.qty = q; a.cost = c;
+          if (!a.auto && p !== a.price) { a.price = p; state.priceDate[a.id] = new Date().toISOString(); }
+          save(); renderPat(); renderGas();
+        });
+    } else {
+      openSheet(a.name,
+        `<label for="f-name">Nombre</label><input id="f-name" value="${esc(a.name)}">` + field('f-bal', 'Saldo actual (€)', toInput(a.balance)),
+        () => {
+          const b = parse($('f-bal').value);
+          if (!isFinite(b) || b < 0) { toast('Revisa el saldo.'); return false; }
+          a.balance = b; a.name = $('f-name').value.trim() || a.name; save(); renderPat();
+        });
+    }
+  });
+
+  async function fetchBtc(manual) {
+    try {
+      const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur');
+      const j = await r.json(); const p = j.bitcoin.eur;
+      if (!isFinite(p)) throw new Error('precio no válido');
+      const btc = state.assets.find(a => a.id === 'btc');
+      btc.price = p; state.priceDate.btc = new Date().toISOString(); save(); renderPat();
+      if (manual) toast(`Bitcoin: ${eur0.format(p)}`);
+    } catch (e) { if (manual) toast('No se pudo obtener el precio. Inténtalo más tarde.'); }
+  }
+  $('refreshBtc').onclick = () => fetchBtc(true);
+  document.addEventListener('visibilitychange', () => {
+    const t = state.priceDate && state.priceDate.btc ? new Date(state.priceDate.btc).getTime() : 0;
+    if (!document.hidden && Date.now() - t > 5 * 60 * 1000) fetchBtc(false);
+  });
+
+  $('backup').onclick = () => {
+    openSheet('Copia de seguridad',
+      `<p class="help">Tus datos viven solo en este teléfono. Guarda esta copia en un sitio seguro (Notas, por ejemplo) para poder recuperarlos.</p>
+       <label for="f-json">Copia actual</label><textarea id="f-json" readonly></textarea>`,
+      () => {
+        const t = $('f-json'); t.select();
+        navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => toast('Copia copiada.'), () => toast('Selecciona el texto y cópialo.'));
+        return false;
+      }, () => {
+        openSheet('Restaurar copia',
+          `<p class="help">Pega aquí una copia anterior. Sustituirá todos los datos actuales.</p><label for="f-restore">Texto de la copia</label><textarea id="f-restore"></textarea>`,
+          () => {
+            try {
+              const d = JSON.parse($('f-restore').value);
+              if (!d || !Array.isArray(d.assets) || !Array.isArray(d.expenses)) throw new Error('formato');
+              state = { ...defaults(), ...d }; save(); renderPat(); renderGas(); toast('Copia restaurada.');
+            } catch (e) { toast('El texto no es una copia válida.'); return false; }
+          }, null, null, 'Restaurar');
+        return;
+      }, 'Restaurar una copia', 'Copiar');
+    $('f-json').value = JSON.stringify(state);
+  };
+
+  /* ---------- Gastos ---------- */
+  const catColor = { Comida: '#2f6f5e', Ocio: '#7a5c9e', Deporte: '#c98a1b', Ropa: '#b5527a', Farmacia: '#5b8fb9', Transporte: '#6b8a7f', Otros: '#93a69d' };
+  const cats = Object.keys(catColor);
+  const keyOf = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
+  const shiftKey = (key, n) => { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return keyOf(d.getFullYear(), d.getMonth()); };
+  const dateOf = key => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1); };
+  const curKey = () => { const n = new Date(); return keyOf(n.getFullYear(), n.getMonth()); };
+  let viewKey = curKey();
+  let filterCat = null;
+  const sum = l => l.reduce((s, e) => s + e.amount, 0);
+  const sourceTag = e => ({ applepay: '<span class="tag auto">Apple Pay</span>', fijo: '<span class="tag">Fijo</span>', manual: '<span class="tag">Manual</span>' })[e.source] || '';
+
+  function renderGas() {
+    const cur = curKey(), now = new Date();
+    const d = dateOf(viewKey);
+    $('monthName').textContent = monthFmt.format(d);
+    $('prev').disabled = viewKey <= shiftKey(cur, -1);
+    $('next').disabled = viewKey >= shiftKey(cur, 2);
+
+    const fixed = state.recurring.filter(r => viewKey >= r.from)
+      .map(r => ({ id: 'r' + r.id, title: r.title, amount: r.amount, day: r.day, source: 'fijo', cat: r.cat }));
+    const all = state.expenses.filter(e => e.month === viewKey).concat(fixed)
+      .sort((a, b) => b.day - a.day || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }));
+    const items = filterCat ? all.filter(e => e.cat === filterCat) : all;
+    const spent = sum(all), budget = state.budget, left = budget - spent;
+    const pct = Math.min(100, Math.max(0, spent / budget * 100));
+
+    $('left').textContent = eur.format(Math.abs(left));
+    $('left').classList.toggle('over', left < 0);
+    $('leftLabel').textContent = left < 0 ? 'Te has pasado en' : 'Te quedan para gastar';
+    $('fill').style.width = pct + '%';
+    $('fill').className = left < 0 ? 'over' : pct >= 85 ? 'warn' : '';
+    $('spentOf').textContent = `${eur0.format(spent)} gastados de ${eur0.format(budget)}`;
+
+    if (viewKey === cur) {
+      const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), daysLeft = dim - now.getDate() + 1;
+      $('pace').innerHTML = left > 0
+        ? `Puedes gastar unos <b class="num">${eur.format(left / daysLeft)}</b> al día hasta fin de mes (${daysLeft} días).`
+        : 'Ya has superado el presupuesto de este mes. Revisa los movimientos o ajusta el límite.';
+    } else if (viewKey > cur) $('pace').textContent = 'Aquí ves lo que ya está imputado a este mes, como los pagos repartidos y los gastos fijos.';
+    else $('pace').textContent = 'Resumen de un mes pasado.';
+
+    const totals = {};
+    all.forEach(e => { totals[e.cat] = (totals[e.cat] || 0) + e.amount; });
+    const ordered = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    $('cats').innerHTML = ordered.length ? ordered.map(([c, v]) => `
+      <button class="cat ${filterCat === c ? 'on' : ''}" data-cat="${esc(c)}" aria-pressed="${filterCat === c}">
+        <span class="top"><span class="sw" style="background:${catColor[c] || '#93a69d'}"></span>${esc(c)}</span>
+        <span class="amt num">${eur.format(v)} <span class="sub">· ${Math.round(v / spent * 100)}%</span></span>
+        <span class="track"><span style="width:${v / ordered[0][1] * 100}%;background:${catColor[c] || '#93a69d'}"></span></span>
+      </button>`).join('') : '<div class="empty">Cuando haya gastos, verás aquí cuánto va a cada categoría.</div>';
+    $('listTitle').textContent = filterCat || 'Movimientos del mes';
+    $('clearFilter').hidden = !filterCat;
+
+    $('list').innerHTML = items.length ? items.map(e => `
+      <button class="erow" data-id="${e.id}">
+        <span><div class="name">${esc(e.title)}${sourceTag(e)}</div>
+        <div class="sub">${esc(e.cat)} · día ${e.day}${e.part ? ` · cuota ${e.part}` : ''}</div></span>
+        <span class="amt num">−${eur.format(e.amount)}</span></button>`).join('')
+      : '<div class="empty">Aún no hay gastos aquí. Toca «Añadir gasto» para empezar.</div>';
+  }
+
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('.cat'); if (!b) return;
+    filterCat = filterCat === b.dataset.cat ? null : b.dataset.cat; renderGas();
+  });
+  $('clearFilter').onclick = () => { filterCat = null; renderGas(); };
+  $('prev').onclick = () => { viewKey = shiftKey(viewKey, -1); renderGas(); };
+  $('next').onclick = () => { viewKey = shiftKey(viewKey, 1); renderGas(); };
+
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('.erow'); if (!b) return;
+    const id = b.dataset.id;
+    if (id.startsWith('r')) {
+      const r = state.recurring.find(x => 'r' + x.id === id); if (!r) return;
+      openSheet(r.title, `<p class="help">Gasto fijo de ${eur.format(r.amount)} que se carga solo cada mes. Si lo eliminas, dejará de aparecer en todos los meses.</p>`,
+        null, () => { state.recurring = state.recurring.filter(x => x !== r); save(); renderGas(); toast('Gasto fijo eliminado.'); }, 'Eliminar gasto fijo');
+    } else {
+      const x = state.expenses.find(q => String(q.id) === id); if (!x) return;
+      openSheet(x.title, `<p class="help">${eur.format(x.amount)} · ${esc(x.cat)}${x.part ? ` · cuota ${x.part}` : ''}</p>`,
+        null, () => { state.expenses = state.expenses.filter(q => q !== x); save(); renderGas(); toast('Gasto eliminado.'); }, x.part ? 'Eliminar esta cuota' : 'Eliminar gasto');
+    }
+  });
+
+  $('editBudget').onclick = () => {
+    openSheet('Presupuesto mensual', field('f-budget', 'Dinero reservado para gastos cada mes (€)', toInput(state.budget)), () => {
+      const b = parse($('f-budget').value);
+      if (!(b > 0)) { toast('Escribe un importe mayor que cero.'); return false; }
+      state.budget = b; save(); renderGas();
+    });
+  };
+
+  $('add').onclick = () => {
+    const cur = curKey();
+    const monthOpts = [-1, 0, 1, 2].map(n => { const k = shiftKey(cur, n); return `<option value="${k}" ${k === viewKey ? 'selected' : ''}>${monthShort.format(dateOf(k))}</option>`; }).join('');
+    openSheet('Añadir gasto',
+      `<label for="f-amt">Importe (€)</label><input id="f-amt" inputmode="decimal" placeholder="0,00">
+       <label for="f-title">Concepto</label><input id="f-title" placeholder="Ej.: pago trimestral">
+       <label for="f-cat">Categoría</label><select id="f-cat">${cats.map(c => `<option>${c}</option>`).join('')}</select>
+       <label for="f-month">Imputar al mes de</label><select id="f-month">${monthOpts}</select>
+       <label for="f-split">Cómo imputarlo</label>
+       <select id="f-split"><option value="1">Entero en ese mes</option><option value="3">Repartido en 3 meses</option><option value="fijo">Fijo: se repite cada mes</option></select>
+       <p class="help" id="splitHelp"></p>`,
+      () => {
+        const amt = parse($('f-amt').value);
+        if (!(amt > 0)) { toast('Escribe un importe mayor que cero.'); return false; }
+        const title = $('f-title').value.trim() || 'Gasto', cat = $('f-cat').value, start = $('f-month').value, sv = $('f-split').value;
+        if (sv === 'fijo') {
+          state.recurring.push({ id: state.uid++, title, amount: amt, day: 1, cat, from: start });
+          viewKey = start; save(); renderGas(); toast('Gasto fijo guardado. Se añadirá solo cada mes.'); return;
+        }
+        const n = +sv, day = start === curKey() ? new Date().getDate() : 1;
+        for (let i = 0; i < n; i++) {
+          state.expenses.push({ id: state.uid++, title, amount: +(amt / n).toFixed(2), month: shiftKey(start, i), day: i === 0 ? day : 1, source: 'manual', cat, part: n > 1 ? `${i + 1}/${n}` : undefined });
+        }
+        viewKey = start; save(); renderGas(); toast(n > 1 ? `Gasto repartido en ${n} meses.` : 'Gasto añadido.');
+      });
+    $('fields').oninput = () => {
+      const amt = parse($('f-amt').value), v = $('f-split').value;
+      $('splitHelp').textContent = !(amt > 0) ? '' : v === '3' ? `Se descontarán ${eur.format(amt / 3)} cada mes, durante 3 meses.` : v === 'fijo' ? `Se descontarán ${eur.format(amt)} automáticamente cada mes.` : '';
+    };
+  };
+
+  /* ---------- Arranque ---------- */
+  renderPat(); renderGas(); fetchBtc(false);
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
