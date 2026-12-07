@@ -1,4 +1,15 @@
 {
-  "updated": null,
-  "funds": {}
+  "updated": "2026-12-07T11:23:59+00:00",
+  "funds": {
+    "IE00BYX5NX33": {
+      "price": 14.42,
+      "date": "2026-12-07",
+      "source": "ft"
+    },
+    "IE0031786696": {
+      "price": 292.51,
+      "date": "2026-12-07",
+      "source": "ft"
+    }
+  }
 }
