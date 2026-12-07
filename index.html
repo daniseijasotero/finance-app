@@ -58,6 +58,13 @@
   .delta { margin-top: 10px; font-size: 14.5px; color: var(--muted); }
   .delta b { font-weight: 600; }
   .hero .bar { margin: 18px 0 12px; }
+  .heronote { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+  .herosplit { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .herolabel { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .mkt { font: 700 28px/1.1 var(--display); letter-spacing: -0.02em; }
+  .herosplit .delta { margin-top: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 0 6px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
   /* Patrimonio */
   .arow { display: grid; grid-template-columns: 14px 1fr auto; column-gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 15px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
@@ -159,9 +166,14 @@
 
 <main id="view-pat">
   <div class="hero">
-    <h1>Patrimonio total</h1>
+    <h1>Patrimonio real</h1>
     <div class="total num" id="total"></div>
-    <div class="delta num" id="delta"></div>
+    <p class="heronote">Lo que tienes aportado, sin contar las ganancias de tus inversiones.</p>
+    <div class="herosplit">
+      <div class="herolabel">Con las ganancias de hoy</div>
+      <div class="mkt num" id="totalMkt"></div>
+      <div class="delta num" id="delta"></div>
+    </div>
   </div>
   <div id="firstHint" class="pace" hidden>Toca cada elemento de la lista para introducir tus cantidades y tu precio medio de compra.</div>
 
@@ -333,17 +345,21 @@
 
   /* ---------- Patrimonio ---------- */
   const value = a => a.kind === 'market' ? a.qty * a.price : a.balance;
+  // Valor «real»: lo aportado (precio medio de compra). Si falta el precio medio, se usa el valor de mercado.
+  const realOf = a => a.kind === 'market' ? a.qty * (a.cost > 0 ? a.cost : a.price) : a.balance;
 
   function renderPat() {
     const A = state.assets;
     const total = A.reduce((s, a) => s + value(a), 0);
-    $('total').textContent = eur.format(total);
+    const totalReal = A.reduce((s, a) => s + realOf(a), 0);
+    $('total').textContent = eur.format(totalReal);
+    $('totalMkt').textContent = eur.format(total);
 
     const inv = A.filter(a => a.kind === 'market' && a.qty > 0 && a.cost > 0 && a.price > 0);
     const cost = inv.reduce((s, a) => s + a.qty * a.cost, 0);
-    const val = inv.reduce((s, a) => s + a.qty * a.price, 0);
+    const gain = total - totalReal;
     $('delta').innerHTML = cost > 0
-      ? `Inversiones: <b class="${val >= cost ? 'up' : 'down'}">${val >= cost ? '+' : ''}${eur0.format(val - cost)} (${pctf.format((val - cost) / cost)})</b> sobre tu precio medio`
+      ? `<b class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : ''}${eur0.format(gain)} (${pctf.format(gain / cost)})</b> de ganancias sin realizar`
       : 'Introduce tus datos para ver tu patrimonio';
 
     $('firstHint').hidden = total > 0;
@@ -369,7 +385,7 @@
     if (pd.btc) parts.push(`Bitcoin: ${dateFmt.format(new Date(pd.btc))}`);
     ['world', 'em'].forEach(id => { if (pd[id]) parts.push(`${state.assets.find(a => a.id === id).name.split(' ')[0]}: ${dayFmt.format(new Date(pd[id]))}`); });
     $('priceInfo').textContent = parts.length ? 'Precios actualizados — ' + parts.join(' · ') : '';
-    snapshot(total); renderChart(); renderDonut(total);
+    snapshot(total, totalReal); renderChart(); renderDonut(total);
   }
 
   /* ---------- Evolución y reparto ---------- */
@@ -377,10 +393,10 @@
   const fromIso = d => new Date(d + 'T12:00:00');
   let histRange = 90;
 
-  function snapshot(total) {
-    if (!(total > 0)) return;
+  function snapshot(v, r) {
+    if (!(v > 0)) return;
     const d = isoDay(new Date()), last = state.history.find(p => p.d === d);
-    if (last) { if (last.v === total) return; last.v = total; } else state.history.push({ d, v: total });
+    if (last) { if (last.v === v && last.r === r) return; last.v = v; last.r = r; } else state.history.push({ d, v, r });
     save();
   }
 
@@ -394,23 +410,28 @@
       return;
     }
     const W = 320, H = 150, pl = 8, pr = 8, pt = 10, pb = 24;
+    const rp = pts.filter(p => p.r != null);
     const t0 = fromIso(pts[0].d).getTime(), t1 = fromIso(pts[pts.length - 1].d).getTime();
-    const vals = pts.map(p => p.v), vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const vals = pts.map(p => p.v).concat(rp.map(p => p.r)), vmin = Math.min(...vals), vmax = Math.max(...vals);
     const span = (vmax - vmin) || vmax * 0.1 || 1, lo = vmin - span * 0.1, hi = vmax + span * 0.1;
     const X = p => pl + (t1 === t0 ? 0 : (fromIso(p.d).getTime() - t0) / (t1 - t0)) * (W - pl - pr);
-    const Y = p => pt + (1 - (p.v - lo) / (hi - lo)) * (H - pt - pb);
-    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
-    const area = `${line} L${X(pts[pts.length - 1]).toFixed(1)},${H - pb} L${X(pts[0]).toFixed(1)},${H - pb} Z`;
+    const Y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+    const path = (arr, k) => arr.map((p, i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)},${Y(p[k]).toFixed(1)}`).join(' ');
+    const two = rp.length > 1;
+    const lineV = path(pts, 'v'), lineR = two ? path(rp, 'r') : '';
     const last = pts[pts.length - 1], first = pts[0], diff = last.v - first.v;
+    const AMBER = '#f59e3b';
     $('chart').innerHTML = `
       <svg class="chartsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del patrimonio">
-        <path d="${area}" fill="var(--accent)" opacity="0.14"></path>
-        <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
-        <circle cx="${X(last).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3.5" fill="var(--accent)"></circle>
+        <path d="${lineV}" fill="none" stroke="${two ? AMBER : 'var(--accent)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+        ${two ? `<path d="${lineR}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
+        <circle cx="${X(rp[rp.length - 1]).toFixed(1)}" cy="${Y(rp[rp.length - 1].r).toFixed(1)}" r="3.5" fill="var(--accent)"></circle>` : ''}
+        <circle cx="${X(last).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3.5" fill="${two ? AMBER : 'var(--accent)'}"></circle>
         <text x="${pl}" y="${H - 6}">${dayFmt.format(fromIso(first.d))}</text>
         <text x="${W - pr}" y="${H - 6}" text-anchor="end">${dayFmt.format(fromIso(last.d))}</text>
       </svg>
-      <div class="chartnote num"><b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${eur0.format(diff)}${first.v > 0 ? ` (${pctf.format(diff / first.v)})` : ''}</b> en el periodo</div>`;
+      <div class="legend">${two ? '<span><i style="background:var(--accent)"></i>Real</span>' : ''}<span><i style="background:${two ? AMBER : 'var(--accent)'}"></i>Con ganancias</span></div>
+      <div class="chartnote num"><b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${eur0.format(diff)}${first.v > 0 ? ` (${pctf.format(diff / first.v)})` : ''}</b> en el periodo (con ganancias)</div>`;
   }
 
   function renderDonut(total) {
@@ -440,15 +461,17 @@
 
   $('addPast').onclick = () => {
     openSheet('Añadir un punto del pasado',
-      `<p class="help">Indica una fecha y cuánto sumaba tu patrimonio ese día. Para borrar un punto, pon su fecha y un importe de 0.</p>
-       <label for="p-date">Fecha</label><input id="p-date" type="date" max="${isoDay(new Date())}">` + field('p-val', 'Patrimonio total ese día (€)', ''),
+      `<p class="help">Indica una fecha y cuánto sumaba tu patrimonio ese día. Para borrar un punto, pon su fecha y un importe real de 0.</p>
+       <label for="p-date">Fecha</label><input id="p-date" type="date" max="${isoDay(new Date())}">` +
+      field('p-real', 'Patrimonio real ese día (€)', '') + field('p-val', 'Con ganancias ese día (€) · opcional', ''),
       () => {
-        const d = $('p-date').value, v = parse($('p-val').value);
+        const d = $('p-date').value, r = parse($('p-real').value), vRaw = parse($('p-val').value);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Elige una fecha.'); return false; }
-        if (!isFinite(v) || v < 0) { toast('Revisa el importe.'); return false; }
+        if (!isFinite(r) || r < 0) { toast('Revisa el patrimonio real.'); return false; }
+        const v = isFinite(vRaw) && vRaw > 0 ? vRaw : r;
         state.history = state.history.filter(p => p.d !== d);
-        if (v > 0) state.history.push({ d, v });
-        save(); renderChart(); toast(v > 0 ? 'Punto guardado.' : 'Punto borrado.');
+        if (r > 0) state.history.push({ d, v, r });
+        save(); renderChart(); toast(r > 0 ? 'Punto guardado.' : 'Punto borrado.');
       });
   };
 
