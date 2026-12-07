@@ -227,6 +227,12 @@
   <div class="listhead"><h2 id="listTitle">Movimientos del mes</h2><button class="link" id="clearFilter" hidden>Ver todos</button></div>
   <div class="group" id="list"></div>
 
+  <h2>Pagos con Apple Pay</h2>
+  <p class="hint" id="syncInfo"></p>
+  <div class="stack">
+    <button class="btn ghost" id="syncNow">Sincronizar pagos</button>
+    <button class="btn sec" id="syncCfg">Conexión con Apple Pay</button>
+  </div>
 </main>
 
 <nav class="tabs" aria-label="Secciones">
@@ -261,7 +267,7 @@
   const dayFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const parse = s => {
-    s = String(s).trim().replace(/[\s€]/g, '');
+    s = String(s).trim().replace(/[^\d.,\-]/g, '');
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
     const n = parseFloat(s);
     return isFinite(n) ? n : NaN;
@@ -273,7 +279,7 @@
   const assetColors = { btc: '#f59e3b', world: '#19d3b5', em: '#4aa3ff', rep: '#a78bfa', b1: '#7fd35f', b2: '#5b7a94', cash: '#c9b97a' };
   const recolor = st => { (st.assets || []).forEach(a => { if (assetColors[a.id]) a.color = assetColors[a.id]; }); return st; };
   const defaults = () => ({
-    uid: 100, budget: 800, expenses: [], recurring: [], priceDate: {}, history: [], goals: [],
+    uid: 100, budget: 800, expenses: [], recurring: [], priceDate: {}, history: [], goals: [], sync: { lastId: 0 }, merchantCats: {},
     assets: [
       { id: 'btc', kind: 'market', name: 'Bitcoin', unit: 'BTC', qty: 0, cost: 0, price: 0, color: '#f59e3b', auto: true },
       { id: 'world', kind: 'market', name: 'Fidelity MSCI World', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#19d3b5' },
@@ -473,11 +479,11 @@
     }
   });
 
-  // Precio de Bitcoin: prueba varias fuentes públicas por si una falla o está saturada
+  // Precio de Bitcoin: prueba varias fuentes públicas; si el móvil no puede, usa el que deja cada día la tarea de GitHub
   const btcSources = [
-    async () => (await getJson('https://api.coinbase.com/v2/prices/BTC-EUR/spot')).data.amount,
-    async () => { const j = await getJson('https://api.kraken.com/0/public/Ticker?pair=XBTEUR'); return j.result[Object.keys(j.result)[0]].c[0]; },
-    async () => (await getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur')).bitcoin.eur,
+    ['Coinbase', async () => (await getJson('https://api.coinbase.com/v2/prices/BTC-EUR/spot')).data.amount],
+    ['Kraken', async () => { const j = await getJson('https://api.kraken.com/0/public/Ticker?pair=XBTEUR'); return j.result[Object.keys(j.result)[0]].c[0]; }],
+    ['CoinGecko', async () => (await getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur')).bitcoin.eur],
   ];
   async function getJson(url) {
     const r = await fetch(url, { cache: 'no-store' });
@@ -485,14 +491,30 @@
     return r.json();
   }
   async function fetchBtc(manual) {
-    let price = null;
-    for (const src of btcSources) {
-      try { const p = parseFloat(await src()); if (isFinite(p) && p > 0) { price = p; break; } } catch (e) {}
-    }
-    if (price === null) { if (manual) toast('No se pudo obtener el precio de Bitcoin. Inténtalo más tarde.'); return; }
     const btc = state.assets.find(a => a.id === 'btc');
-    btc.price = price; state.priceDate.btc = new Date().toISOString(); save(); renderPat();
-    if (manual) toast(`Bitcoin: ${eur0.format(price)}`);
+    const errors = [];
+    for (const [name, src] of btcSources) {
+      try {
+        const p = parseFloat(await src());
+        if (!(isFinite(p) && p > 0)) throw new Error('respuesta no válida');
+        btc.price = p; state.priceDate.btc = new Date().toISOString(); save(); renderPat();
+        if (manual) toast(`Bitcoin: ${eur0.format(p)}`);
+        return;
+      } catch (e) { errors.push(`${name}: ${e.message}`); }
+    }
+    // Reserva: precio guardado por la tarea diaria en precios.json
+    try {
+      const j = await getJson('precios.json?t=' + Date.now());
+      const b = j.btc;
+      if (b && b.price > 0) {
+        if (!(btc.price > 0) || !state.priceDate.btc || b.time > state.priceDate.btc) { btc.price = b.price; state.priceDate.btc = b.time; save(); renderPat(); }
+        if (manual) toast(`Bitcoin (precio de hoy): ${eur0.format(btc.price)}`);
+        return;
+      }
+      errors.push('precios.json: sin precio de Bitcoin todavía');
+    } catch (e) { errors.push(`precios.json: ${e.message}`); }
+    if (manual) openSheet('No se pudo obtener el precio de Bitcoin',
+      `<p class="help">Prueba de nuevo en unos minutos. Si sigue igual, enséñale este detalle a Claude:</p><p class="help" style="word-break:break-word">${esc(errors.join(' · '))}</p>`, null);
   }
   // Precios de los fondos: los deja cada día una tarea programada de GitHub en precios.json
   const fundIsin = { world: 'IE00BYX5NX33', em: 'IE0031786696' };
@@ -516,6 +538,7 @@
   document.addEventListener('visibilitychange', () => {
     const t = state.priceDate && state.priceDate.btc ? new Date(state.priceDate.btc).getTime() : 0;
     if (!document.hidden && Date.now() - t > 5 * 60 * 1000) { fetchBtc(false); fetchFunds(false); }
+    if (!document.hidden) syncPagos(false);
   });
 
   $('backup').onclick = () => {
@@ -542,8 +565,9 @@
   };
 
   /* ---------- Gastos ---------- */
-  const catColor = { Comida: '#19d3b5', Ocio: '#a78bfa', Deporte: '#f59e3b', Ropa: '#f472b6', Farmacia: '#4aa3ff', Transporte: '#7fd35f', Otros: '#7b8a99' };
-  const cats = Object.keys(catColor);
+  const SIN = 'Sin clasificar';
+  const catColor = { Comida: '#19d3b5', Ocio: '#a78bfa', Deporte: '#f59e3b', Ropa: '#f472b6', Farmacia: '#4aa3ff', Transporte: '#7fd35f', Otros: '#7b8a99', [SIN]: '#5d6b7a' };
+  const cats = Object.keys(catColor).filter(c => c !== SIN);
   const keyOf = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
   const shiftKey = (key, n) => { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return keyOf(d.getFullYear(), d.getMonth()); };
   const dateOf = key => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1); };
@@ -601,6 +625,7 @@
         <div class="sub">${esc(e.cat)} · día ${e.day}${e.part ? ` · cuota ${e.part}` : ''}</div></span>
         <span class="amt num">−${eur.format(e.amount)}</span></button>`).join('')
       : '<div class="empty">Aún no hay gastos aquí. Toca «Añadir gasto» para empezar.</div>';
+    $('syncInfo').textContent = connected() ? 'Conectado. Los pagos nuevos se descargan al abrir la app.' : 'Sin conectar todavía. Configúralo para que tus pagos con Apple Pay entren solos.';
   }
 
   $('cats').addEventListener('click', e => {
@@ -620,8 +645,20 @@
         null, () => { state.recurring = state.recurring.filter(x => x !== r); save(); renderGas(); toast('Gasto fijo eliminado.'); }, 'Eliminar gasto fijo');
     } else {
       const x = state.expenses.find(q => String(q.id) === id); if (!x) return;
-      openSheet(x.title, `<p class="help">${eur.format(x.amount)} · ${esc(x.cat)}${x.part ? ` · cuota ${x.part}` : ''}</p>`,
-        null, () => { state.expenses = state.expenses.filter(q => q !== x); save(); renderGas(); toast('Gasto eliminado.'); }, x.part ? 'Eliminar esta cuota' : 'Eliminar gasto');
+      const del = () => { state.expenses = state.expenses.filter(q => q !== x); save(); renderGas(); toast('Gasto eliminado.'); };
+      if (x.source === 'applepay') {
+        openSheet(x.title,
+          `<p class="help">${eur.format(x.amount)} · ${esc(x.cat)}</p><label for="c-cat">Categoría</label><select id="c-cat">${cats.map(c => `<option ${c === x.cat ? 'selected' : ''}>${c}</option>`).join('')}</select>
+           <p class="help">La app recordará esta categoría para los próximos pagos en «${esc(x.title)}».</p>`,
+          () => {
+            const c = $('c-cat').value, k = merchKey(x.title);
+            state.merchantCats[k] = c;
+            state.expenses.forEach(q => { if (q.source === 'applepay' && merchKey(q.title) === k && (q === x || q.cat === SIN)) q.cat = c; });
+            save(); renderGas();
+          }, del, 'Eliminar gasto');
+      } else {
+        openSheet(x.title, `<p class="help">${eur.format(x.amount)} · ${esc(x.cat)}${x.part ? ` · cuota ${x.part}` : ''}</p>`, null, del, x.part ? 'Eliminar esta cuota' : 'Eliminar gasto');
+      }
     }
   });
 
@@ -711,8 +748,86 @@
     openGoal(state.goals.find(g => String(g.id) === b.dataset.id));
   });
 
+  /* ---------- Pagos de Apple Pay (Supabase) ---------- */
+  const SYNC_KEY = 'patrimonio-sync-v1';
+  const loadCfg = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } };
+  const saveCfg = c => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch (e) {} };
+  let cfg = loadCfg();
+  function connected() { return !!(cfg.url && cfg.anon && cfg.refresh); }
+
+  const merchKey = m => String(m || '').toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g, '').replace(/\s+/g, ' ').trim();
+  const guessRules = [
+    [/mercadona|carrefour|lidl|aldi\b|\bdia\b|eroski|alcampo|consum|supermerc|panader|fruter|carnic|restaur|cervecer|cafeter|burger|pizz|kebab|sushi/i, 'Comida'],
+    [/gasolin|repsol|cepsa|galp|shell|\bbp\b|parking|aparcamiento|uber|cabify|bolt|renfe|metro|taxi|autopista|peaje|alsa|ave\b/i, 'Transporte'],
+    [/farmacia|parafarmacia|clinica|clínica|dentista|optica|óptica/i, 'Farmacia'],
+    [/decathlon|gimnasio|gym\b|sport|padel|pádel|piscina/i, 'Deporte'],
+    [/zara|h&m|pull ?& ?bear|bershka|primark|mango|stradivarius|massimo|uniqlo|el corte ingl/i, 'Ropa'],
+    [/cine|spotify|netflix|steam|playstation|hbo|disney|teatro|concierto|ticketmaster|museo/i, 'Ocio'],
+  ];
+  const guessCat = m => { const r = guessRules.find(([re]) => re.test(m)); return r ? r[1] : null; };
+
+  async function authCall(grant, body) {
+    const r = await fetch(`${cfg.url}/auth/v1/token?grant_type=${grant}`, {
+      method: 'POST', headers: { apikey: cfg.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.msg || j.error || ('HTTP ' + r.status));
+    cfg.access = j.access_token; cfg.refresh = j.refresh_token; cfg.expires = Date.now() + (j.expires_in || 3600) * 1000;
+    saveCfg(cfg);
+  }
+  async function ensureToken() {
+    if (!cfg.access || Date.now() > (cfg.expires || 0) - 60000) await authCall('refresh_token', { refresh_token: cfg.refresh });
+  }
+
+  async function syncPagos(manual) {
+    if (!connected()) { if (manual) toast('Primero configura la conexión.'); return; }
+    try {
+      await ensureToken();
+      const last = (state.sync && state.sync.lastId) || 0;
+      const r = await fetch(`${cfg.url}/rest/v1/pagos?select=id,created_at,importe,comercio,tarjeta&id=gt.${last}&order=id.asc&limit=500`,
+        { headers: { apikey: cfg.anon, Authorization: 'Bearer ' + cfg.access }, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = await r.json();
+      let n = 0;
+      for (const row of rows) {
+        state.sync.lastId = Math.max(state.sync.lastId || 0, row.id);
+        if (state.expenses.some(e => e.rid === row.id)) continue;
+        const amt = parse(row.importe);
+        if (!(amt > 0)) continue;
+        const d = new Date(row.created_at), merchant = (row.comercio || '').trim() || 'Pago con tarjeta';
+        state.expenses.push({ id: state.uid++, title: merchant, amount: +amt.toFixed(2), month: keyOf(d.getFullYear(), d.getMonth()), day: d.getDate(),
+          source: 'applepay', cat: state.merchantCats[merchKey(merchant)] || guessCat(merchant) || SIN, rid: row.id });
+        n++;
+      }
+      if (rows.length) { save(); renderGas(); }
+      if (manual) toast(n ? `${n} ${n === 1 ? 'pago nuevo' : 'pagos nuevos'}.` : 'No hay pagos nuevos.');
+    } catch (e) { if (manual) toast('No se pudo sincronizar: ' + e.message); }
+  }
+
+  $('syncNow').onclick = () => syncPagos(true);
+  $('syncCfg').onclick = () => {
+    openSheet('Conexión con Apple Pay',
+      `<p class="help">Datos de tu proyecto de Supabase. Se guardan solo en este teléfono.</p>
+       <label for="s-url">URL del proyecto</label><input id="s-url" value="${esc(cfg.url || '')}" placeholder="https://xxxx.supabase.co" autocapitalize="none" autocorrect="off" autocomplete="off">
+       <label for="s-anon">Clave pública (anon)</label><input id="s-anon" value="${esc(cfg.anon || '')}" autocapitalize="none" autocorrect="off" autocomplete="off">
+       <label for="s-mail">Correo de tu usuario</label><input id="s-mail" type="email" value="${esc(cfg.email || '')}" autocapitalize="none" autocomplete="off">
+       <label for="s-pass">Contraseña</label><input id="s-pass" type="password" autocomplete="off" placeholder="${connected() ? 'Vacía para mantener la sesión' : ''}">`,
+      () => {
+        const url = $('s-url').value.trim().replace(/\/+$/, ''), anon = $('s-anon').value.trim(), email = $('s-mail').value.trim(), pass = $('s-pass').value;
+        if (!/^https:\/\/.+/.test(url) || !anon) { toast('Revisa la URL y la clave pública.'); return false; }
+        if (!pass && !(connected() && cfg.url === url)) { toast('Escribe la contraseña.'); return false; }
+        (async () => {
+          try {
+            const keep = cfg.url === url && cfg.refresh;
+            cfg = { url, anon, email, refresh: keep ? cfg.refresh : '' };
+            if (pass) await authCall('password', { email, password: pass });
+            saveCfg(cfg); renderGas(); toast('Conectado.'); syncPagos(true);
+          } catch (e) { cfg = loadCfg(); toast('No se pudo conectar: ' + e.message); }
+        })();
+      }, connected() ? () => { cfg = {}; saveCfg(cfg); renderGas(); toast('Desconectado.'); } : null, 'Desconectar');
+  };
+
   /* ---------- Arranque ---------- */
-  renderPat(); renderGas(); renderSav(); fetchBtc(false); fetchFunds(false);
+  renderPat(); renderGas(); renderSav(); fetchBtc(false); fetchFunds(false); syncPagos(false);
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
