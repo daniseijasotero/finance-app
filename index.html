@@ -6,114 +6,151 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Patrimonio">
-<meta name="theme-color" content="#1d4f43">
+<meta name="theme-color" content="#070c12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1f4f8" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Patrimonio y gastos</title>
 <style>
   :root {
-    --bg: #eef2ef; --surface: #f9fbfa; --ink: #16231f; --muted: #64736d; --line: #d5ddd9;
-    --up: #1f7a52; --down: #b3402f; --warn: #b7791f; --accent: #1d4f43; --on-accent: #f4f8f6; --track: #d9e2de;
-    color-scheme: light;
+    --bg: #070c12; --surface: #0d151d; --surface2: #131e29; --ink: #eef3f7; --muted: #8895a3;
+    --line: rgba(255,255,255,.07); --up: #2fd6a1; --down: #ff7b6b; --warn: #f2c14e;
+    --accent: #19d3b5; --on-accent: #03201b; --track: rgba(255,255,255,.09);
+    --glow: rgba(25,211,181,.09); --shadow: 0 12px 32px rgba(0,0,0,.45);
+    --font: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --display: -apple-system, "SF Pro Display", system-ui, "Segoe UI", sans-serif;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: light) {
     :root {
-      --bg: #0f1815; --surface: #17231f; --ink: #e7efeb; --muted: #8da098; --line: #263833;
-      --up: #5cc896; --down: #e8806f; --warn: #e0b254; --accent: #8fd1b6; --on-accent: #0f1815; --track: #263833;
-      color-scheme: dark;
+      --bg: #f1f4f8; --surface: #ffffff; --surface2: #f3f6f9; --ink: #0d1822; --muted: #627080;
+      --line: rgba(13,24,34,.09); --up: #0e9a73; --down: #d4493a; --warn: #b7791f;
+      --accent: #0a9f8a; --on-accent: #ffffff; --track: rgba(13,24,34,.09);
+      --glow: rgba(10,159,138,.09); --shadow: 0 12px 32px rgba(13,24,34,.12);
+      color-scheme: light;
     }
   }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
+  html { background: var(--bg); }
   body {
-    background: var(--bg); color: var(--ink);
-    font: 16px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif;
-    padding: max(20px, env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom));
-    max-width: 520px; margin: 0 auto;
+    background: radial-gradient(120% 50% at 50% -8%, var(--glow), transparent 62%) no-repeat, var(--bg);
+    color: var(--ink); font: 16px/1.4 var(--font);
+    padding: max(18px, env(safe-area-inset-top)) 18px calc(108px + env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto; -webkit-font-smoothing: antialiased;
   }
+  button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .num { font-variant-numeric: tabular-nums; }
   .up { color: var(--up); } .down { color: var(--down); }
-  h2 { font: 600 17px/1.2 -apple-system, system-ui, sans-serif; margin-bottom: 4px; }
-  .hint { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
-  .group { background: var(--surface); border-radius: 16px; padding: 4px 16px; margin-bottom: 24px; border: 1px solid var(--line); }
-  .empty { padding: 18px 0; color: var(--muted); font-size: 15px; }
+  h2 { font: 700 18px/1.2 var(--display); letter-spacing: -0.01em; margin-bottom: 6px; }
+  .hint { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; }
+  .group { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 4px 18px; margin-bottom: 24px; }
+  .empty { padding: 20px 0; color: var(--muted); font-size: 15px; }
   .name { font-weight: 600; }
   .sub { font-size: 13.5px; color: var(--muted); }
-  button { font-family: inherit; }
-  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Tarjeta principal */
+  .hero { position: relative; overflow: hidden; background: linear-gradient(155deg, var(--surface2), var(--surface)); border: 1px solid var(--line); border-radius: 28px; padding: 22px 20px 20px; margin-bottom: 24px; box-shadow: var(--shadow); }
+  .hero::after { content: ""; position: absolute; right: -50px; top: -70px; width: 220px; height: 220px; background: radial-gradient(circle, var(--glow), transparent 68%); pointer-events: none; }
+  .hero h1 { font: 600 12px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .total { font: 700 44px/1.05 var(--display); letter-spacing: -0.035em; }
+  .delta { margin-top: 10px; font-size: 14.5px; color: var(--muted); }
+  .delta b { font-weight: 600; }
+  .hero .bar { margin: 18px 0 12px; }
 
   /* Patrimonio */
-  .phead { padding: 8px 0 20px; }
-  .phead h1 { font: 500 15px/1 -apple-system, system-ui, sans-serif; color: var(--muted); margin-bottom: 10px; }
-  .total { font: 600 46px/1.05 "Iowan Old Style", Georgia, serif; letter-spacing: -0.02em; }
-  .delta { margin-top: 8px; font-size: 15px; color: var(--muted); }
-  .delta b { font-weight: 600; }
-  .mix { display: flex; height: 22px; border-radius: 11px; overflow: hidden; gap: 2px; margin: 4px 0 26px; background: var(--track); }
-  .mix span { display: block; height: 100%; min-width: 4px; transition: flex-grow .35s ease; }
-  .arow { display: grid; grid-template-columns: 12px 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 14px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .arow { display: grid; grid-template-columns: 14px 1fr auto; column-gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 15px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
   .arow:last-child { border-bottom: 0; }
-  .dot { width: 12px; height: 12px; border-radius: 4px; }
+  .dot { width: 14px; height: 14px; border-radius: 5px; }
   .val { text-align: right; font-weight: 600; }
-  .pct { font-size: 13.5px; text-align: right; }
+  .pct { font-size: 13.5px; text-align: right; font-weight: 600; }
 
   /* Gastos */
-  .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-  .month h1 { font: 600 17px/1 -apple-system, system-ui, sans-serif; text-transform: capitalize; }
-  .nav { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; }
-  .nav:disabled { opacity: .35; cursor: default; }
-  .left-label { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
-  .left { font: 600 50px/1.05 "Iowan Old Style", Georgia, serif; letter-spacing: -0.02em; }
+  .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .month h1 { font: 700 18px/1 var(--display); }
+  .month h1::first-letter { text-transform: uppercase; }
+  .nav { width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 19px; cursor: pointer; }
+  .nav:disabled { opacity: .3; cursor: default; }
+  .left-label { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .left { font: 700 50px/1.05 var(--display); letter-spacing: -0.035em; }
   .left.over { color: var(--down); }
-  .bar { height: 14px; background: var(--track); border-radius: 7px; overflow: hidden; margin: 18px 0 10px; }
-  .bar span { display: block; height: 100%; border-radius: 7px; background: var(--accent); transition: width .35s ease; }
+  .bar { height: 12px; background: var(--track); border-radius: 6px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff)); transition: width .35s ease; }
   .bar span.warn { background: var(--warn); } .bar span.over { background: var(--down); }
-  .meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); gap: 12px; }
-  .link { background: none; border: 0; color: var(--accent); font: 600 14px -apple-system, system-ui, sans-serif; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-  .pace { margin: 18px 0 26px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
-  .pace b { font-weight: 600; }
-  .cat { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .meta { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: var(--muted); gap: 12px; }
+  .link { background: none; border: 0; color: var(--accent); font: 600 14px var(--font); cursor: pointer; padding: 0; white-space: nowrap; }
+  .pace { margin: 0 0 26px; padding: 15px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; font-size: 15px; }
+  .pace b { font-weight: 700; }
+  .cat { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .cat:last-child { border-bottom: 0; }
   .cat .top { display: flex; align-items: center; gap: 10px; font-weight: 600; }
   .cat .sw { width: 12px; height: 12px; border-radius: 4px; flex: none; }
-  .cat .track { grid-column: 1 / -1; height: 6px; background: var(--track); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .cat .track { grid-column: 1 / -1; height: 6px; background: var(--track); border-radius: 3px; margin-top: 10px; overflow: hidden; }
   .cat .track span { display: block; height: 100%; border-radius: 3px; }
-  .cat.on { background: var(--bg); margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 10px; }
+  .cat.on { background: var(--surface2); margin: 0 -18px; padding-left: 18px; padding-right: 18px; border-radius: 14px; }
   .amt { font-weight: 600; text-align: right; }
-  .listhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .listhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
   .listhead h2 { margin: 0; }
-  .erow { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .erow { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .erow:last-child { border-bottom: 0; }
-  .tag { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 500; }
-  .tag.auto { color: var(--accent); border-color: var(--accent); }
+  .tag { display: inline-block; font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface2); color: var(--muted); margin-left: 8px; vertical-align: 1px; font-weight: 600; }
+  .tag.auto { background: var(--glow); color: var(--accent); }
 
-  .btn { padding: 14px; border-radius: 14px; border: 0; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
-  .btn.main { background: var(--accent); color: var(--on-accent); }
+  /* Botones */
+  .btn { padding: 15px; border-radius: 16px; border: 0; font: 700 16px var(--font); cursor: pointer; }
+  .btn.main { background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 22px var(--glow); }
   .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
-  .btn.sec { background: var(--bg); color: var(--ink); }
+  .btn.sec { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
   .btn.danger { background: transparent; color: var(--down); border: 1.5px solid var(--down); }
   .stack { display: grid; gap: 10px; margin-bottom: 24px; }
   .foot { margin: 10px 0 24px; font-size: 13px; color: var(--muted); text-align: center; }
 
-  /* Barra inferior */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
-  .tabs button { flex: 1; padding: 14px 8px 12px; background: none; border: 0; color: var(--muted); font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
-  .tabs button[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+  /* Gráfica, donut y objetivos */
+  .ranges { display: flex; gap: 8px; margin: 10px 0 12px; }
+  .ranges button { flex: 1; padding: 9px 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 600 13.5px var(--font); cursor: pointer; }
+  .ranges button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .chartsvg { width: 100%; height: auto; display: block; margin-top: 14px; }
+  .chartsvg text { fill: var(--muted); font: 10px var(--font); }
+  .chartnote { padding: 0 0 16px; font-size: 14px; color: var(--muted); }
+  .donutwrap { display: flex; justify-content: center; padding: 18px 0 8px; }
+  .donutwrap svg { width: 220px; height: 220px; }
+  .lrow { display: grid; grid-template-columns: 14px 1fr auto; column-gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .lrow:last-child { border-bottom: 0; }
+  .goal { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .goal:last-child { border-bottom: 0; }
+  .goal .gtop { display: flex; justify-content: space-between; gap: 12px; }
+  .pbar { height: 10px; background: var(--track); border-radius: 5px; overflow: hidden; margin: 12px 0 8px; }
+  .pbar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff)); border-radius: 5px; }
+  .pbar span.done { background: var(--up); }
 
-  .toast { position: fixed; left: 20px; right: 20px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: 15px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+  /* Barra inferior flotante */
+  .tabs { position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 492px; margin: 0 auto; display: flex; gap: 4px; padding: 6px; border-radius: 28px; z-index: 5;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .tabs { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+  }
+  .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 8px; background: none; border: 0; border-radius: 22px; color: var(--muted); font: 600 11.5px var(--font); cursor: pointer; }
+  .tabs svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button[aria-current="page"] { color: var(--accent); background: var(--glow); }
+
+
+  .toast { position: fixed; left: 20px; right: 20px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; background: var(--ink); color: var(--bg); padding: 13px 18px; border-radius: 16px; font-size: 15px; font-weight: 500; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
   .toast.show { opacity: 1; transform: none; }
 
-  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; justify-content: center; overflow-y: auto; z-index: 10; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center; overflow-y: auto; z-index: 10; }
   .scrim.open { display: flex; }
-  .sheet { background: var(--surface); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 20px max(24px, env(safe-area-inset-bottom)); animation: up .22s ease; }
+  .sheet { position: relative; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; width: 100%; max-width: 520px; border-radius: 30px 30px 0 0; padding: 30px 20px max(24px, env(safe-area-inset-bottom)); animation: up .24s ease; }
+  .sheet::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--line); }
   @keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .bar span, .toast, .mix span { transition: none; } }
-  .sheet h3 { font: 600 20px/1.2 "Iowan Old Style", Georgia, serif; margin-bottom: 8px; }
-  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
-  input, select, textarea { width: 100%; padding: 12px 14px; font: 17px -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .bar span, .toast { transition: none; } }
+  .sheet h3 { font: 700 21px/1.2 var(--display); letter-spacing: -0.01em; margin-bottom: 8px; }
+  label { display: block; font-size: 13.5px; color: var(--muted); margin: 14px 0 6px; font-weight: 500; }
+  input, select, textarea { width: 100%; padding: 13px 15px; font: 17px var(--font); color: var(--ink); background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; }
   textarea { min-height: 140px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
   input[readonly] { opacity: .6; }
   .help { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
-  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .actions { display: flex; gap: 10px; margin-top: 22px; }
   .actions .btn { flex: 1; }
   #delBtn { width: 100%; margin-top: 10px; }
 </style>
@@ -121,17 +158,25 @@
 <body>
 
 <main id="view-pat">
-  <div class="phead">
+  <div class="hero">
     <h1>Patrimonio total</h1>
     <div class="total num" id="total"></div>
     <div class="delta num" id="delta"></div>
   </div>
-  <div class="mix" id="mix" aria-hidden="true"></div>
-
   <div id="firstHint" class="pace" hidden>Toca cada elemento de la lista para introducir tus cantidades y tu precio medio de compra.</div>
 
+  <h2>Evolución</h2>
+  <div class="ranges" id="ranges">
+    <button data-days="30">1 mes</button><button data-days="90">3 meses</button><button data-days="365">1 año</button><button data-days="0">Todo</button>
+  </div>
+  <div class="group" id="chart"></div>
+  <button class="link" id="addPast" style="margin: -12px 0 26px">Añadir un punto del pasado</button>
+
+  <h2>Reparto</h2>
+  <div class="group" id="donut"></div>
+
   <h2>Con precio de mercado</h2>
-  <p class="hint">Bitcoin se actualiza solo. Los fondos usan el último precio que anotes.</p>
+  <p class="hint">Bitcoin y los fondos se actualizan solos. Si anotas un precio a mano, se respeta hasta que llegue uno más reciente.</p>
   <div class="group" id="market"></div>
 
   <h2>Saldos manuales</h2>
@@ -139,10 +184,23 @@
   <div class="group" id="manual"></div>
 
   <div class="stack">
-    <button class="btn ghost" id="refreshBtc">Actualizar precio de Bitcoin</button>
+    <button class="btn ghost" id="refreshBtc">Actualizar precios</button>
     <button class="btn sec" id="backup">Copia de seguridad</button>
   </div>
   <p class="foot" id="priceInfo"></p>
+</main>
+
+<main id="view-sav" hidden>
+  <div class="hero">
+    <h1>Ahorrado en objetivos</h1>
+    <div class="total num" id="savTotal"></div>
+    <div class="delta num" id="savOf"></div>
+    <div class="bar" aria-hidden="true"><span id="savFill"></span></div>
+  </div>
+  <h2>Tus objetivos</h2>
+  <p class="hint">Toca uno para añadir una aportación o editarlo.</p>
+  <div class="group" id="goals"></div>
+  <div class="stack"><button class="btn main" id="addGoal">Nuevo objetivo</button></div>
 </main>
 
 <main id="view-gas" hidden>
@@ -151,14 +209,17 @@
     <h1 id="monthName"></h1>
     <button class="nav" id="next" aria-label="Mes siguiente">›</button>
   </div>
+  <div class="hero">
   <div class="left-label" id="leftLabel"></div>
   <div class="left num" id="left"></div>
-  <div class="bar" aria-hidden="true"><span id="fill"></span></div>
+  <div class="bar" aria-hidden="true" style="margin:18px 0 12px"><span id="fill"></span></div>
   <div class="meta">
     <span class="num" id="spentOf"></span>
-    <button class="link" id="editBudget">Cambiar presupuesto</button>
+    <button class="link" id="editBudget">Cambiar límite</button>
+  </div>
   </div>
   <div class="pace" id="pace"></div>
+  <div class="stack" style="margin-bottom:28px"><button class="btn main" id="add">Añadir gasto</button></div>
 
   <h2>Por categoría</h2>
   <div class="group" id="cats"></div>
@@ -166,12 +227,12 @@
   <div class="listhead"><h2 id="listTitle">Movimientos del mes</h2><button class="link" id="clearFilter" hidden>Ver todos</button></div>
   <div class="group" id="list"></div>
 
-  <div class="stack"><button class="btn main" id="add">Añadir gasto</button></div>
 </main>
 
 <nav class="tabs" aria-label="Secciones">
-  <button id="tab-pat" aria-current="page">Patrimonio</button>
-  <button id="tab-gas">Gastos</button>
+  <button id="tab-pat" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Patrimonio</span></button>
+  <button id="tab-gas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3.5"/><path d="M3 10.5h18M7 15h3"/></svg><span>Gastos</span></button>
+  <button id="tab-sav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg><span>Ahorro</span></button>
 </nav>
 
 <div class="toast" id="toast" role="status"></div>
@@ -209,20 +270,22 @@
 
   /* ---------- Estado y guardado ---------- */
   const KEY = 'patrimonio-v1';
+  const assetColors = { btc: '#f59e3b', world: '#19d3b5', em: '#4aa3ff', rep: '#a78bfa', b1: '#7fd35f', b2: '#5b7a94', cash: '#c9b97a' };
+  const recolor = st => { (st.assets || []).forEach(a => { if (assetColors[a.id]) a.color = assetColors[a.id]; }); return st; };
   const defaults = () => ({
-    uid: 100, budget: 800, expenses: [], recurring: [], priceDate: {},
+    uid: 100, budget: 800, expenses: [], recurring: [], priceDate: {}, history: [], goals: [],
     assets: [
-      { id: 'btc', kind: 'market', name: 'Bitcoin', unit: 'BTC', qty: 0, cost: 0, price: 0, color: '#c98a1b', auto: true },
-      { id: 'world', kind: 'market', name: 'Fidelity MSCI World', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#2f6f5e' },
-      { id: 'em', kind: 'market', name: 'Vanguard Emerging Markets', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#5b8fb9' },
-      { id: 'rep', kind: 'manual', name: 'Republic', balance: 0, color: '#7a5c9e' },
-      { id: 'b1', kind: 'manual', name: 'Banco 1', balance: 0, color: '#6b8a7f' },
-      { id: 'b2', kind: 'manual', name: 'Banco 2', balance: 0, color: '#93a69d' },
-      { id: 'cash', kind: 'manual', name: 'Efectivo', balance: 0, color: '#b5ad8f' },
+      { id: 'btc', kind: 'market', name: 'Bitcoin', unit: 'BTC', qty: 0, cost: 0, price: 0, color: '#f59e3b', auto: true },
+      { id: 'world', kind: 'market', name: 'Fidelity MSCI World', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#19d3b5' },
+      { id: 'em', kind: 'market', name: 'Vanguard Emerging Markets', unit: 'part.', qty: 0, cost: 0, price: 0, color: '#4aa3ff' },
+      { id: 'rep', kind: 'manual', name: 'Republic', balance: 0, color: '#a78bfa' },
+      { id: 'b1', kind: 'manual', name: 'Banco 1', balance: 0, color: '#7fd35f' },
+      { id: 'b2', kind: 'manual', name: 'Banco 2', balance: 0, color: '#5b7a94' },
+      { id: 'cash', kind: 'manual', name: 'Efectivo', balance: 0, color: '#c9b97a' },
     ],
   });
   function load() {
-    try { const r = localStorage.getItem(KEY); if (r) return { ...defaults(), ...JSON.parse(r) }; } catch (e) {}
+    try { const r = localStorage.getItem(KEY); if (r) return recolor({ ...defaults(), ...JSON.parse(r) }); } catch (e) {}
     return defaults();
   }
   let state = load();
@@ -254,13 +317,13 @@
 
   /* ---------- Pestañas ---------- */
   function showTab(t) {
-    $('view-pat').hidden = t !== 'pat'; $('view-gas').hidden = t !== 'gas';
-    if (t === 'pat') $('tab-pat').setAttribute('aria-current', 'page'); else $('tab-pat').removeAttribute('aria-current');
-    if (t === 'gas') $('tab-gas').setAttribute('aria-current', 'page'); else $('tab-gas').removeAttribute('aria-current');
+    ['pat', 'gas', 'sav'].forEach(k => {
+      $('view-' + k).hidden = k !== t;
+      if (k === t) $('tab-' + k).setAttribute('aria-current', 'page'); else $('tab-' + k).removeAttribute('aria-current');
+    });
     window.scrollTo(0, 0);
   }
-  $('tab-pat').onclick = () => showTab('pat');
-  $('tab-gas').onclick = () => showTab('gas');
+  ['pat', 'gas', 'sav'].forEach(k => { $('tab-' + k).onclick = () => showTab(k); });
 
   /* ---------- Patrimonio ---------- */
   const value = a => a.kind === 'market' ? a.qty * a.price : a.balance;
@@ -277,7 +340,6 @@
       ? `Inversiones: <b class="${val >= cost ? 'up' : 'down'}">${val >= cost ? '+' : ''}${eur0.format(val - cost)} (${pctf.format((val - cost) / cost)})</b> sobre tu precio medio`
       : 'Introduce tus datos para ver tu patrimonio';
 
-    $('mix').innerHTML = A.map(a => `<span style="flex-grow:${Math.max(value(a), 0)};background:${a.color}"></span>`).join('');
     $('firstHint').hidden = total > 0;
 
     const row = a => {
@@ -301,7 +363,88 @@
     if (pd.btc) parts.push(`Bitcoin: ${dateFmt.format(new Date(pd.btc))}`);
     ['world', 'em'].forEach(id => { if (pd[id]) parts.push(`${state.assets.find(a => a.id === id).name.split(' ')[0]}: ${dayFmt.format(new Date(pd[id]))}`); });
     $('priceInfo').textContent = parts.length ? 'Precios actualizados — ' + parts.join(' · ') : '';
+    snapshot(total); renderChart(); renderDonut(total);
   }
+
+  /* ---------- Evolución y reparto ---------- */
+  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fromIso = d => new Date(d + 'T12:00:00');
+  let histRange = 90;
+
+  function snapshot(total) {
+    if (!(total > 0)) return;
+    const d = isoDay(new Date()), last = state.history.find(p => p.d === d);
+    if (last) { if (last.v === total) return; last.v = total; } else state.history.push({ d, v: total });
+    save();
+  }
+
+  function renderChart() {
+    document.querySelectorAll('#ranges button').forEach(b => b.setAttribute('aria-pressed', String((+b.dataset.days || Infinity) === histRange)));
+    const all = state.history.slice().sort((a, b) => a.d < b.d ? -1 : 1);
+    const cutoff = histRange === Infinity ? '' : isoDay(new Date(Date.now() - histRange * 864e5));
+    const pts = all.filter(p => p.d >= cutoff);
+    if (pts.length < 2) {
+      $('chart').innerHTML = '<div class="empty">La gráfica se irá dibujando con los días que uses la app. Si quieres verla ya, añade puntos del pasado con el enlace de abajo.</div>';
+      return;
+    }
+    const W = 320, H = 150, pl = 8, pr = 8, pt = 10, pb = 24;
+    const t0 = fromIso(pts[0].d).getTime(), t1 = fromIso(pts[pts.length - 1].d).getTime();
+    const vals = pts.map(p => p.v), vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const span = (vmax - vmin) || vmax * 0.1 || 1, lo = vmin - span * 0.1, hi = vmax + span * 0.1;
+    const X = p => pl + (t1 === t0 ? 0 : (fromIso(p.d).getTime() - t0) / (t1 - t0)) * (W - pl - pr);
+    const Y = p => pt + (1 - (p.v - lo) / (hi - lo)) * (H - pt - pb);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+    const area = `${line} L${X(pts[pts.length - 1]).toFixed(1)},${H - pb} L${X(pts[0]).toFixed(1)},${H - pb} Z`;
+    const last = pts[pts.length - 1], first = pts[0], diff = last.v - first.v;
+    $('chart').innerHTML = `
+      <svg class="chartsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del patrimonio">
+        <path d="${area}" fill="var(--accent)" opacity="0.14"></path>
+        <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+        <circle cx="${X(last).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3.5" fill="var(--accent)"></circle>
+        <text x="${pl}" y="${H - 6}">${dayFmt.format(fromIso(first.d))}</text>
+        <text x="${W - pr}" y="${H - 6}" text-anchor="end">${dayFmt.format(fromIso(last.d))}</text>
+      </svg>
+      <div class="chartnote num"><b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${eur0.format(diff)}${first.v > 0 ? ` (${pctf.format(diff / first.v)})` : ''}</b> en el periodo</div>`;
+  }
+
+  function renderDonut(total) {
+    const items = state.assets.filter(a => value(a) > 0).sort((a, b) => value(b) - value(a));
+    if (!items.length) { $('donut').innerHTML = '<div class="empty">Cuando introduzcas tus cantidades, verás aquí cómo se reparte tu patrimonio.</div>'; return; }
+    let acc = 0;
+    const R = 15.9155;
+    const segs = items.map(a => {
+      const p = value(a) / total * 100;
+      const c = `<circle r="${R}" cx="21" cy="21" fill="none" stroke="${a.color}" stroke-width="6" stroke-dasharray="${p.toFixed(3)} ${(100 - p).toFixed(3)}" stroke-dashoffset="${(25 - acc).toFixed(3)}"></circle>`;
+      acc += p; return c;
+    }).join('');
+    $('donut').innerHTML = `
+      <div class="donutwrap"><svg viewBox="0 0 42 42" role="img" aria-label="Reparto del patrimonio">
+        <circle r="${R}" cx="21" cy="21" fill="none" stroke="var(--track)" stroke-width="6"></circle>${segs}
+        <text x="21" y="20" text-anchor="middle" style="font:2.6px -apple-system,system-ui,sans-serif;fill:var(--muted)">Total</text>
+        <text x="21" y="24.6" text-anchor="middle" style="font:600 3.6px -apple-system,system-ui,sans-serif;fill:var(--ink)">${eur0.format(total)}</text>
+      </svg></div>` +
+      items.map(a => `<div class="lrow"><span class="dot" style="background:${a.color}"></span><span class="name">${esc(a.name)}</span>
+        <span class="num"><b>${Math.round(value(a) / total * 100)}%</b> <span class="sub">· ${eur0.format(value(a))}</span></span></div>`).join('');
+  }
+
+  $('ranges').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    histRange = +b.dataset.days || Infinity; renderChart();
+  });
+
+  $('addPast').onclick = () => {
+    openSheet('Añadir un punto del pasado',
+      `<p class="help">Indica una fecha y cuánto sumaba tu patrimonio ese día. Para borrar un punto, pon su fecha y un importe de 0.</p>
+       <label for="p-date">Fecha</label><input id="p-date" type="date" max="${isoDay(new Date())}">` + field('p-val', 'Patrimonio total ese día (€)', ''),
+      () => {
+        const d = $('p-date').value, v = parse($('p-val').value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Elige una fecha.'); return false; }
+        if (!isFinite(v) || v < 0) { toast('Revisa el importe.'); return false; }
+        state.history = state.history.filter(p => p.d !== d);
+        if (v > 0) state.history.push({ d, v });
+        save(); renderChart(); toast(v > 0 ? 'Punto guardado.' : 'Punto borrado.');
+      });
+  };
 
   document.addEventListener('click', e => {
     const r = e.target.closest('.arow'); if (!r) return;
@@ -311,7 +454,7 @@
         field('f-qty', `Cantidad (${a.unit})`, toInput(a.qty)) +
         field('f-cost', 'Precio medio de compra (€)', toInput(a.cost)) +
         field('f-price', a.auto ? 'Precio actual (€) · se actualiza solo' : 'Precio actual (€) · último valor liquidativo', toInput(a.price), a.auto ? 'readonly' : '') +
-        (a.auto ? '' : '<p class="help">Cada vez que quieras ponerlo al día, copia el valor liquidativo desde tu broker o la web del fondo.</p>'),
+        (a.auto ? '' : '<p class="help">Se actualiza solo cada día. Si anotas un precio a mano, la app lo respeta hasta que llegue uno más reciente.</p>'),
         () => {
           const q = parse($('f-qty').value), c = parse($('f-cost').value), p = parse($('f-price').value);
           if (![q, c, p].every(n => isFinite(n) && n >= 0)) { toast('Revisa los números.'); return false; }
@@ -340,10 +483,28 @@
       if (manual) toast(`Bitcoin: ${eur0.format(p)}`);
     } catch (e) { if (manual) toast('No se pudo obtener el precio. Inténtalo más tarde.'); }
   }
-  $('refreshBtc').onclick = () => fetchBtc(true);
+  // Precios de los fondos: los deja cada día una tarea programada de GitHub en precios.json
+  const fundIsin = { world: 'IE00BYX5NX33', em: 'IE0031786696' };
+  async function fetchFunds(manual) {
+    try {
+      const r = await fetch('precios.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('sin archivo');
+      const j = await r.json();
+      let n = 0;
+      for (const [id, isin] of Object.entries(fundIsin)) {
+        const f = j.funds && j.funds[isin], a = state.assets.find(x => x.id === id);
+        if (!f || !(f.price > 0) || !a) continue;
+        const cur = state.priceDate[id] ? isoDay(new Date(state.priceDate[id])) : '';
+        if ((!cur || f.date > cur) && f.price !== a.price) { a.price = f.price; state.priceDate[id] = f.date + 'T12:00:00'; n++; }
+      }
+      if (n) { save(); renderPat(); }
+      if (manual) toast(n ? 'Precios de los fondos actualizados.' : 'Los fondos ya estaban al día.');
+    } catch (e) { if (manual) toast('Todavía no hay precios automáticos de los fondos.'); }
+  }
+  $('refreshBtc').onclick = async () => { await fetchFunds(false); fetchBtc(true); };
   document.addEventListener('visibilitychange', () => {
     const t = state.priceDate && state.priceDate.btc ? new Date(state.priceDate.btc).getTime() : 0;
-    if (!document.hidden && Date.now() - t > 5 * 60 * 1000) fetchBtc(false);
+    if (!document.hidden && Date.now() - t > 5 * 60 * 1000) { fetchBtc(false); fetchFunds(false); }
   });
 
   $('backup').onclick = () => {
@@ -361,7 +522,7 @@
             try {
               const d = JSON.parse($('f-restore').value);
               if (!d || !Array.isArray(d.assets) || !Array.isArray(d.expenses)) throw new Error('formato');
-              state = { ...defaults(), ...d }; save(); renderPat(); renderGas(); toast('Copia restaurada.');
+              state = recolor({ ...defaults(), ...d }); save(); renderPat(); renderGas(); renderSav(); toast('Copia restaurada.');
             } catch (e) { toast('El texto no es una copia válida.'); return false; }
           }, null, null, 'Restaurar');
         return;
@@ -370,7 +531,7 @@
   };
 
   /* ---------- Gastos ---------- */
-  const catColor = { Comida: '#2f6f5e', Ocio: '#7a5c9e', Deporte: '#c98a1b', Ropa: '#b5527a', Farmacia: '#5b8fb9', Transporte: '#6b8a7f', Otros: '#93a69d' };
+  const catColor = { Comida: '#19d3b5', Ocio: '#a78bfa', Deporte: '#f59e3b', Ropa: '#f472b6', Farmacia: '#4aa3ff', Transporte: '#7fd35f', Otros: '#7b8a99' };
   const cats = Object.keys(catColor);
   const keyOf = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
   const shiftKey = (key, n) => { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return keyOf(d.getFullYear(), d.getMonth()); };
@@ -492,8 +653,55 @@
     };
   };
 
+  /* ---------- Objetivos de ahorro ---------- */
+  function renderSav() {
+    const G = state.goals;
+    const saved = G.reduce((s, g) => s + g.saved, 0), target = G.reduce((s, g) => s + g.target, 0);
+    $('savTotal').textContent = eur.format(saved);
+    $('savOf').textContent = target > 0 ? `de ${eur0.format(target)} en total` : 'Crea tu primer objetivo';
+    $('savFill').style.width = (target > 0 ? Math.min(100, saved / target * 100) : 0) + '%';
+    $('goals').innerHTML = G.length ? G.map(g => {
+      const pct = Math.min(100, g.saved / g.target * 100), done = g.saved >= g.target;
+      let note = done ? 'Objetivo completado' : '';
+      if (!done && g.date) {
+        const months = Math.ceil((fromIso(g.date).getTime() - Date.now()) / (30.44 * 864e5));
+        note = months < 1 ? 'La fecha objetivo ya ha pasado o es este mes' : `Para llegar a tiempo: ${eur.format((g.target - g.saved) / months)} al mes`;
+      }
+      return `<button class="goal" data-id="${g.id}">
+        <div class="gtop"><span class="name">${esc(g.name)}</span><span class="num"><b>${Math.round(pct)}%</b></span></div>
+        <div class="pbar"><span class="${done ? 'done' : ''}" style="width:${pct}%"></span></div>
+        <div class="sub num">${eur.format(g.saved)} de ${eur.format(g.target)}${note ? ' · ' + note : ''}</div></button>`;
+    }).join('') : '<div class="empty">Aún no tienes objetivos. Toca «Nuevo objetivo» para crear uno, por ejemplo un viaje.</div>';
+  }
+
+  function openGoal(g) {
+    const isNew = !g, x = g || { name: '', target: '', saved: 0, date: '' };
+    openSheet(isNew ? 'Nuevo objetivo' : x.name,
+      `<label for="g-name">Nombre</label><input id="g-name" value="${esc(x.name)}" placeholder="Ej.: viaje a Japón">` +
+      field('g-target', 'Objetivo (€)', x.target === '' ? '' : toInput(x.target)) +
+      field('g-saved', isNew ? 'Ya ahorrado (€)' : 'Ahorrado hasta ahora (€)', toInput(x.saved)) +
+      (isNew ? '' : field('g-add', 'Añadir aportación (€)', '')) +
+      `<label for="g-date">Fecha objetivo (opcional)</label><input id="g-date" type="date" value="${esc(x.date || '')}">`,
+      () => {
+        const target = parse($('g-target').value);
+        if (!(target > 0)) { toast('Escribe el importe del objetivo.'); return false; }
+        let saved = parse($('g-saved').value); if (!isFinite(saved) || saved < 0) saved = 0;
+        if (!isNew) { const add = parse($('g-add').value); if (isFinite(add)) saved += add; }
+        const name = $('g-name').value.trim() || 'Objetivo', date = $('g-date').value;
+        if (isNew) state.goals.push({ id: state.uid++, name, target, saved, date });
+        else Object.assign(g, { name, target, saved: Math.max(0, saved), date });
+        save(); renderSav();
+      },
+      isNew ? null : () => { state.goals = state.goals.filter(q => q !== g); save(); renderSav(); toast('Objetivo eliminado.'); }, 'Eliminar objetivo');
+  }
+  $('addGoal').onclick = () => openGoal(null);
+  $('goals').addEventListener('click', e => {
+    const b = e.target.closest('.goal'); if (!b) return;
+    openGoal(state.goals.find(g => String(g.id) === b.dataset.id));
+  });
+
   /* ---------- Arranque ---------- */
-  renderPat(); renderGas(); fetchBtc(false);
+  renderPat(); renderGas(); renderSav(); fetchBtc(false); fetchFunds(false);
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
