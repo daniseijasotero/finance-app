@@ -473,15 +473,26 @@
     }
   });
 
+  // Precio de Bitcoin: prueba varias fuentes públicas por si una falla o está saturada
+  const btcSources = [
+    async () => (await getJson('https://api.coinbase.com/v2/prices/BTC-EUR/spot')).data.amount,
+    async () => { const j = await getJson('https://api.kraken.com/0/public/Ticker?pair=XBTEUR'); return j.result[Object.keys(j.result)[0]].c[0]; },
+    async () => (await getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur')).bitcoin.eur,
+  ];
+  async function getJson(url) {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
   async function fetchBtc(manual) {
-    try {
-      const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur');
-      const j = await r.json(); const p = j.bitcoin.eur;
-      if (!isFinite(p)) throw new Error('precio no válido');
-      const btc = state.assets.find(a => a.id === 'btc');
-      btc.price = p; state.priceDate.btc = new Date().toISOString(); save(); renderPat();
-      if (manual) toast(`Bitcoin: ${eur0.format(p)}`);
-    } catch (e) { if (manual) toast('No se pudo obtener el precio. Inténtalo más tarde.'); }
+    let price = null;
+    for (const src of btcSources) {
+      try { const p = parseFloat(await src()); if (isFinite(p) && p > 0) { price = p; break; } } catch (e) {}
+    }
+    if (price === null) { if (manual) toast('No se pudo obtener el precio de Bitcoin. Inténtalo más tarde.'); return; }
+    const btc = state.assets.find(a => a.id === 'btc');
+    btc.price = price; state.priceDate.btc = new Date().toISOString(); save(); renderPat();
+    if (manual) toast(`Bitcoin: ${eur0.format(price)}`);
   }
   // Precios de los fondos: los deja cada día una tarea programada de GitHub en precios.json
   const fundIsin = { world: 'IE00BYX5NX33', em: 'IE0031786696' };
